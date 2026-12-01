@@ -3,7 +3,10 @@ import {
   AlertTriangle,
   Briefcase,
   Building2,
+  ClipboardList,
+  Clock,
   DollarSign,
+  FolderKanban,
   Receipt,
   RefreshCw,
   Sparkles,
@@ -119,19 +122,19 @@ export function ExecutiveDashboardPage() {
           {/* Operational KPI Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
-              label="Total Workforce"
+              label="Total & Available Pool"
               value={kpis.total_employees}
-              subtext={`${kpis.active_employees} active records`}
+              subtext={`${kpis.available_pool ?? 0} available for deployment`}
               icon={<Users className="h-5 w-5" />}
               to="/employees"
               accent="primary"
             />
             <StatCard
-              label="Deployed Workers"
-              value={kpis.deployed_workers}
-              subtext={`${kpis.open_positions} open positions`}
-              icon={<Briefcase className="h-5 w-5" />}
-              to="/deployment"
+              label="Active Projects & Deployed"
+              value={kpis.active_projects ?? 0}
+              subtext={`${kpis.deployed_workers} workers deployed · ${kpis.open_positions} open`}
+              icon={<FolderKanban className="h-5 w-5" />}
+              to="/projects"
               accent="info"
             />
             <StatCard
@@ -143,13 +146,44 @@ export function ExecutiveDashboardPage() {
               accent="success"
             />
             <StatCard
-              label="Pending Replacements"
-              value={kpis.pending_replacements}
-              subtext="Shortages needing assignment"
+              label="Pending Reqs & Shortages"
+              value={kpis.pending_requirements ?? kpis.open_positions}
+              subtext={`${kpis.pending_replacements} replacements · ${kpis.missing_punches ?? 0} missed punches`}
               icon={<AlertTriangle className="h-5 w-5" />}
-              to="/replacements"
-              accent={kpis.pending_replacements > 0 ? "warning" : "success"}
+              to="/requirements"
+              accent={(kpis.pending_requirements ?? 0) > 0 || (kpis.missing_punches ?? 0) > 0 ? "warning" : "success"}
             />
+          </div>
+
+          {/* PM/CM Action Shortcuts */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Link to="/requirements" className="p-4 bg-white border border-[#E2E8F0] rounded-[12px] hover:border-[#2563EB] flex items-center gap-3">
+              <div className="h-9 w-9 rounded-[8px] bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+                <ClipboardList className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-[13.5px] font-semibold text-[#172B4D]">Manpower Requirements ({kpis.pending_requirements ?? 0})</p>
+                <p className="text-[11.5px] text-[#64748B]">Assess pool feasibility & launch projects</p>
+              </div>
+            </Link>
+            <Link to="/check-ins" className="p-4 bg-white border border-[#E2E8F0] rounded-[12px] hover:border-[#2563EB] flex items-center gap-3">
+              <div className="h-9 w-9 rounded-[8px] bg-[#FFFBEB] text-[#D97706] flex items-center justify-center shrink-0">
+                <Clock className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-[13.5px] font-semibold text-[#172B4D]">Missing Check-outs ({kpis.missing_punches ?? 0})</p>
+                <p className="text-[11.5px] text-[#64748B]">Review missed punches & time corrections</p>
+              </div>
+            </Link>
+            <Link to="/control-room" className="p-4 bg-white border border-[#E2E8F0] rounded-[12px] hover:border-[#2563EB] flex items-center gap-3">
+              <div className="h-9 w-9 rounded-[8px] bg-[#F0FDF4] text-[#16A34A] flex items-center justify-center shrink-0">
+                <Briefcase className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-[13.5px] font-semibold text-[#172B4D]">Workforce Monitoring</p>
+                <p className="text-[11.5px] text-[#64748B]">Project-wise required, present & shortage matrix</p>
+              </div>
+            </Link>
           </div>
 
           {/* Financial KPIs (Role-Gated) */}
@@ -314,6 +348,31 @@ export function ExecutiveDashboardPage() {
               </div>
             </Card>
           </div>
+
+          {data.upcoming_releases && data.upcoming_releases.length > 0 && (
+            <Card className="p-5">
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <h3 className="text-[15px] font-semibold text-[#172B4D]">Upcoming Project Releases (Replacement Pool · Next 14 Days)</h3>
+                  <p className="text-[12px] text-[#64748B]">Deployed personnel scheduled to become available soon</p>
+                </div>
+                <Link to="/deployment" className="text-[12.5px] font-medium text-[#2563EB] hover:underline">
+                  Manage Releases
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {data.upcoming_releases.map((rel, idx) => (
+                  <div key={`${rel.employee_name}-${idx}`} className="p-3 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between">
+                    <div>
+                      <p className="text-[13px] font-semibold text-[#172B4D]">{rel.employee_name}</p>
+                      <p className="text-[11.5px] text-[#64748B]">{rel.role_title}</p>
+                    </div>
+                    <span className="text-[12px] font-medium text-[#2563EB]">{rel.planned_release_date}</span>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
         </div>
       )}
     </div>

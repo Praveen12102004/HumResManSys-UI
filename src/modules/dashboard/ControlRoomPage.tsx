@@ -1,13 +1,36 @@
 import { useQuery } from "@tanstack/react-query";
-import { Radio, UserCheck, UserMinus, AlertCircle } from "lucide-react";
+import { AlertCircle, FolderKanban, Radio, UserCheck, UserMinus } from "lucide-react";
 import { apiRequest } from "@/services/api";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, StatCard } from "@/components/ui/Card";
 import { StatusBadge } from "@/components/ui/Badge";
 import type { AttendanceItem, PaginatedResponse } from "@/types/erp";
 
+interface ProjectMonitoringRow {
+  project_id: string;
+  project_code: string;
+  project_name: string;
+  client_name?: string | null;
+  worksite_name?: string | null;
+  status: string;
+  required: number;
+  deployed: number;
+  present_today: number;
+  late_today: number;
+  absent_today: number;
+  vacant: number;
+  shortage_today: number;
+  upcoming_releases_14d: number;
+}
+
 export function ControlRoomPage() {
   const todayStr = new Date().toISOString().slice(0, 10);
+
+  const { data: projectMonitoring = [] } = useQuery({
+    queryKey: ["project-monitoring-overview"],
+    queryFn: () => apiRequest<ProjectMonitoringRow[]>("/deployment/project-monitoring"),
+    refetchInterval: 30000,
+  });
 
   const { data: siteCapacity = [] } = useQuery({
     queryKey: ["control-room-capacity"],
@@ -42,14 +65,14 @@ export function ControlRoomPage() {
   const totalShortage = siteCapacity.reduce((acc, s) => acc + s.shortage_today, 0);
 
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
-        breadcrumbs={["Overview", "Live Workforce Control Room"]}
-        title="Live Workforce Control Room"
-        description="Real-time attendance punches, geofence verification status & worksite staffing gaps"
+        breadcrumbs={["Overview", "Workforce Monitoring"]}
+        title="Workforce Monitoring & Live Control Room"
+        description="Project-wise deployed manpower, daily attendance, shortages, upcoming releases & live site check-ins"
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <StatCard label="Scheduled Required" value={totalReq} icon={<Radio className="h-5 w-5" />} accent="primary" />
         <StatCard label="Checked In Today" value={totalPresent} icon={<UserCheck className="h-5 w-5" />} accent="success" />
         <StatCard
@@ -65,6 +88,61 @@ export function ControlRoomPage() {
           accent="danger"
         />
       </div>
+
+      <Card className="p-5">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <FolderKanban className="h-5 w-5 text-[#2563EB]" />
+            <h3 className="text-[15px] font-semibold text-[#172B4D]">Project-Wise Manpower Monitoring Matrix</h3>
+          </div>
+          <span className="text-[12px] text-[#64748B]">{projectMonitoring.length} project(s)</span>
+        </div>
+        {projectMonitoring.length === 0 ? (
+          <p className="text-[13px] text-[#64748B] py-4">No projects configured yet.</p>
+        ) : (
+          <div className="overflow-x-auto border border-[#E2E8F0] rounded-[10px]">
+            <table className="w-full text-left text-[12.5px]">
+              <thead className="bg-[#F8FAFC] text-[#64748B]">
+                <tr>
+                  <th className="px-3 py-2.5">Project</th>
+                  <th className="px-3 py-2.5">Client / Worksite</th>
+                  <th className="px-3 py-2.5">Req</th>
+                  <th className="px-3 py-2.5">Deployed</th>
+                  <th className="px-3 py-2.5">Present</th>
+                  <th className="px-3 py-2.5">Late</th>
+                  <th className="px-3 py-2.5">Absent</th>
+                  <th className="px-3 py-2.5">Vacant</th>
+                  <th className="px-3 py-2.5">Releases (14d)</th>
+                  <th className="px-3 py-2.5">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E2E8F0]">
+                {projectMonitoring.map((pm) => (
+                  <tr key={pm.project_id}>
+                    <td className="px-3 py-2.5">
+                      <p className="font-semibold text-[#172B4D]">{pm.project_name}</p>
+                      <p className="text-[11px] font-mono text-[#64748B]">{pm.project_code}</p>
+                    </td>
+                    <td className="px-3 py-2.5 text-[#475569]">
+                      {pm.client_name || "-"} / {pm.worksite_name || "-"}
+                    </td>
+                    <td className="px-3 py-2.5 font-medium">{pm.required}</td>
+                    <td className="px-3 py-2.5 font-medium text-[#2563EB]">{pm.deployed}</td>
+                    <td className="px-3 py-2.5 font-medium text-[#16A34A]">{pm.present_today}</td>
+                    <td className="px-3 py-2.5 text-[#D97706]">{pm.late_today}</td>
+                    <td className="px-3 py-2.5 text-[#DC2626]">{pm.absent_today}</td>
+                    <td className="px-3 py-2.5 font-semibold text-[#DC2626]">{pm.vacant}</td>
+                    <td className="px-3 py-2.5">{pm.upcoming_releases_14d}</td>
+                    <td className="px-3 py-2.5">
+                      <StatusBadge status={pm.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="p-5 lg:col-span-1">

@@ -9,11 +9,14 @@ import { LoginPage } from "@/modules/authentication/LoginPage";
 const ExecutiveDashboardPage = lazy(() => import("@/modules/dashboard/ExecutiveDashboardPage").then((m) => ({ default: m.ExecutiveDashboardPage })));
 const ControlRoomPage = lazy(() => import("@/modules/dashboard/ControlRoomPage").then((m) => ({ default: m.ControlRoomPage })));
 const ClientsPage = lazy(() => import("@/modules/clients/ClientsPage").then((m) => ({ default: m.ClientsPage })));
+const ProjectsPage = lazy(() => import("@/modules/projects/ProjectsPage").then((m) => ({ default: m.ProjectsPage })));
 const WorksitesPage = lazy(() => import("@/modules/worksites/WorksitesPage").then((m) => ({ default: m.WorksitesPage })));
 const EmployeesPage = lazy(() => import("@/modules/employees/EmployeesPage").then((m) => ({ default: m.EmployeesPage })));
 const RecruitmentPage = lazy(() => import("@/modules/employees/RecruitmentPage").then((m) => ({ default: m.RecruitmentPage })));
 const DeploymentPage = lazy(() => import("@/modules/deployment/DeploymentPage").then((m) => ({ default: m.DeploymentPage })));
+const RequirementsPage = lazy(() => import("@/modules/deployment/RequirementsPage").then((m) => ({ default: m.RequirementsPage })));
 const ShiftsPage = lazy(() => import("@/modules/deployment/ShiftsPage").then((m) => ({ default: m.ShiftsPage })));
+const CheckInsPage = lazy(() => import("@/modules/attendance/CheckInsPage").then((m) => ({ default: m.CheckInsPage })));
 const AttendancePage = lazy(() => import("@/modules/attendance/AttendancePage").then((m) => ({ default: m.AttendancePage })));
 const LeavePage = lazy(() => import("@/modules/leave/LeavePage").then((m) => ({ default: m.LeavePage })));
 const ReplacementsPage = lazy(() => import("@/modules/replacements/ReplacementsPage").then((m) => ({ default: m.ReplacementsPage })));
@@ -104,11 +107,14 @@ export function App() {
             <Route path="/dashboard" element={<ProtectedShell permission="dashboard:view"><ExecutiveDashboardPage /></ProtectedShell>} />
             <Route path="/control-room" element={<ProtectedShell permission="deployment:view"><ControlRoomPage /></ProtectedShell>} />
             <Route path="/clients" element={<ProtectedShell permission="clients:view"><ClientsPage /></ProtectedShell>} />
+            <Route path="/requirements" element={<ProtectedShell permission="deployment:view"><RequirementsPage /></ProtectedShell>} />
+            <Route path="/projects" element={<ProtectedShell permission="projects:view"><ProjectsPage /></ProtectedShell>} />
             <Route path="/worksites" element={<ProtectedShell permission="worksites:view"><WorksitesPage /></ProtectedShell>} />
             <Route path="/employees" element={<ProtectedShell permission="employees:view"><EmployeesPage /></ProtectedShell>} />
             <Route path="/recruitment" element={<ProtectedShell permission="recruitment:view"><RecruitmentPage /></ProtectedShell>} />
             <Route path="/documents" element={<ProtectedShell permission="documents:view"><DocumentsPage /></ProtectedShell>} />
             <Route path="/deployment" element={<ProtectedShell permission="deployment:view"><DeploymentPage /></ProtectedShell>} />
+            <Route path="/check-ins" element={<ProtectedShell permission="attendance:view"><CheckInsPage /></ProtectedShell>} />
             <Route path="/attendance" element={<ProtectedShell permission="attendance:view"><AttendancePage /></ProtectedShell>} />
             <Route path="/shifts" element={<ProtectedShell permission="shifts:view"><ShiftsPage /></ProtectedShell>} />
             <Route path="/leave" element={<ProtectedShell permission="leave:view"><LeavePage /></ProtectedShell>} />

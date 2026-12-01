@@ -132,11 +132,15 @@ export interface DashboardData {
   kpis: {
     total_employees: number;
     active_employees: number;
+    available_pool?: number;
     deployed_workers: number;
+    active_projects?: number;
     present_today: number;
     absent_today: number;
     on_leave: number;
+    missing_punches?: number;
     open_positions: number;
+    pending_requirements?: number;
     pending_replacements: number;
     monthly_payroll: number;
     client_revenue: number;
@@ -146,6 +150,132 @@ export interface DashboardData {
   };
   attendance_trend: Array<{ date: string; present: number; late: number; absent: number }>;
   client_distribution: Array<{ client: string; workers: number }>;
+  upcoming_releases?: Array<{
+    employee_name: string;
+    role_title: string;
+    planned_release_date: string | null;
+  }>;
+}
+
+export interface ProjectItem {
+  id: string;
+  project_code: string;
+  name: string;
+  client_id: string;
+  client_name?: string | null;
+  worksite_id?: string | null;
+  worksite_name?: string | null;
+  requirement_id?: string | null;
+  scope_summary?: string | null;
+  start_date: string;
+  expected_end_date?: string | null;
+  actual_end_date?: string | null;
+  required_headcount: number;
+  deployed_count?: number;
+  present_today?: number;
+  absent_today?: number;
+  vacancies?: number;
+  site_contact_name?: string | null;
+  site_contact_phone?: string | null;
+  readiness_notes?: string | null;
+  status: string;
+}
+
+export interface ClientContactItem {
+  id: string;
+  client_id: string;
+  full_name: string;
+  role_type: string;
+  designation?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  is_primary: boolean;
+}
+
+export interface ClientCommunicationItem {
+  id: string;
+  client_id: string;
+  project_id?: string | null;
+  requirement_id?: string | null;
+  comm_type: string;
+  subject: string;
+  summary: string;
+  follow_up_date?: string | null;
+  status: string;
+  created_at: string;
+}
+
+export interface RequirementItem {
+  id: string;
+  client_id: string;
+  client_name?: string | null;
+  worksite_id: string;
+  worksite_name?: string | null;
+  shift_id?: string | null;
+  role_title: string;
+  skill_category: string;
+  required_count: number;
+  fulfilled_count: number;
+  assigned_count: number;
+  vacancies: number;
+  budget_per_head?: number;
+  request_date?: string | null;
+  start_date: string;
+  end_date?: string | null;
+  urgency: string;
+  experience_required_years: number;
+  qualifications?: string | null;
+  shift_pattern?: string | null;
+  weekly_off_policy?: string | null;
+  clarification_notes?: string | null;
+  status: string;
+}
+
+export interface FeasibilityResult {
+  requirement_id: string;
+  role_title: string;
+  skill_category: string;
+  required_count: number;
+  immediately_available_count: number;
+  releasing_soon_count: number;
+  recruitment_shortage: number;
+  feasible_immediately: boolean;
+  available_candidates: Array<{
+    employee_id: string;
+    employee_code: string;
+    full_name: string;
+    designation: string;
+    experience_years: number;
+  }>;
+  upcoming_releases: Array<{
+    employee_id: string;
+    full_name: string;
+    planned_release_date?: string | null;
+  }>;
+}
+
+export interface HolidayItem {
+  id: string;
+  name: string;
+  holiday_date: string;
+  is_optional: boolean;
+  client_id?: string | null;
+  project_id?: string | null;
+  worksite_id?: string | null;
+}
+
+export interface AttendanceCorrectionItem {
+  id: string;
+  attendance_record_id: string;
+  employee_id: string;
+  employee_name?: string | null;
+  original_check_in?: string | null;
+  original_check_out?: string | null;
+  requested_check_in?: string | null;
+  requested_check_out?: string | null;
+  reason: string;
+  status: string;
+  review_remarks?: string | null;
 }
 
 export interface SuggestionItem {

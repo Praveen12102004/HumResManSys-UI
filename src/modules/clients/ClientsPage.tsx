@@ -1,22 +1,47 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, FileText, Plus } from "lucide-react";
+import { Building2, CheckCircle2, FileText, MessageSquare, Plus, Users } from "lucide-react";
 import { apiRequest } from "@/services/api";
 import { useUIStore } from "@/store/uiStore";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/Badge";
 import { DataTable, type ColumnDef } from "@/components/ui/DataTable";
-import { FormField, Modal, TextInput } from "@/components/ui/FormModal";
+import { FormField, Modal, SelectInput, TextInput } from "@/components/ui/FormModal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
-import type { ClientItem, ContractItem, PaginatedResponse } from "@/types/erp";
+import type {
+  ClientCommunicationItem,
+  ClientContactItem,
+  ClientItem,
+  ContractItem,
+  PaginatedResponse,
+} from "@/types/erp";
 
 export function ClientsPage() {
   const qc = useQueryClient();
   const pushToast = useUIStore((s) => s.pushToast);
   const [addOpen, setAddOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<ClientItem | null>(null);
+  const [detailTab, setDetailTab] = useState<"contracts" | "contacts" | "communications">("contracts");
   const [contractOpen, setContractOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
+  const [commOpen, setCommOpen] = useState(false);
+
+  const [contactForm, setContactForm] = useState({
+    full_name: "",
+    role_type: "hr",
+    designation: "",
+    email: "",
+    phone: "",
+    is_primary: false,
+  });
+
+  const [commForm, setCommForm] = useState({
+    comm_type: "follow_up",
+    subject: "",
+    summary: "",
+    follow_up_date: "",
+  });
 
   const [form, setForm] = useState({
     code: "",
@@ -48,6 +73,60 @@ export function ClientsPage() {
     queryKey: ["client-contracts", selectedClient?.id],
     queryFn: () => apiRequest<ContractItem[]>(`/clients/contracts/list?client_id=${selectedClient?.id}`),
     enabled: !!selectedClient,
+  });
+
+  const { data: contacts = [] } = useQuery({
+    queryKey: ["client-contacts", selectedClient?.id],
+    queryFn: () => apiRequest<ClientContactItem[]>(`/clients/${selectedClient?.id}/contacts`),
+    enabled: !!selectedClient,
+  });
+
+  const { data: communications = [] } = useQuery({
+    queryKey: ["client-communications", selectedClient?.id],
+    queryFn: () => apiRequest<ClientCommunicationItem[]>(`/clients/${selectedClient?.id}/communications`),
+    enabled: !!selectedClient,
+  });
+
+  const addContactMut = useMutation({
+    mutationFn: () =>
+      apiRequest("/clients/contacts", {
+        method: "POST",
+        body: JSON.stringify({ ...contactForm, client_id: selectedClient?.id }),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["client-contacts", selectedClient?.id] });
+      setContactOpen(false);
+      setContactForm({ full_name: "", role_type: "hr", designation: "", email: "", phone: "", is_primary: false });
+      pushToast({ title: "Client contact added", variant: "success" });
+    },
+    onError: (err: Error) => pushToast({ title: err.message, variant: "error" }),
+  });
+
+  const addCommMut = useMutation({
+    mutationFn: () =>
+      apiRequest("/clients/communications", {
+        method: "POST",
+        body: JSON.stringify({
+          ...commForm,
+          client_id: selectedClient?.id,
+          follow_up_date: commForm.follow_up_date || null,
+        }),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["client-communications", selectedClient?.id] });
+      setCommOpen(false);
+      setCommForm({ comm_type: "follow_up", subject: "", summary: "", follow_up_date: "" });
+      pushToast({ title: "Communication logged", variant: "success" });
+    },
+    onError: (err: Error) => pushToast({ title: err.message, variant: "error" }),
+  });
+
+  const resolveCommMut = useMutation({
+    mutationFn: (id: string) => apiRequest(`/clients/communications/${id}/resolve`, { method: "PATCH" }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["client-communications", selectedClient?.id] });
+      pushToast({ title: "Follow-up marked resolved", variant: "success" });
+    },
   });
 
   const createClientMut = useMutation({
@@ -136,16 +215,22 @@ export function ClientsPage() {
               </div>
               <div>
                 <h3 className="text-[16px] font-semibold text-[#172B4D]">
-                  {selectedClient.trade_name} — Active Contracts
+                  {selectedClient.trade_name} — Client Workspace
                 </h3>
                 <p className="text-[12px] text-[#64748B]">
                   {selectedClient.legal_name} · GSTIN: {selectedClient.gstin || "N/A"}
                 </p>
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button size="sm" icon={<FileText className="h-3.5 w-3.5" />} onClick={() => setContractOpen(true)}>
                 New Contract
+              </Button>
+              <Button size="sm" variant="secondary" icon={<Users className="h-3.5 w-3.5" />} onClick={() => setContactOpen(true)}>
+                Add Contact
+              </Button>
+              <Button size="sm" variant="outline" icon={<MessageSquare className="h-3.5 w-3.5" />} onClick={() => setCommOpen(true)}>
+                Log Follow-up
               </Button>
               <Button variant="ghost" size="sm" onClick={() => setSelectedClient(null)}>
                 Close
@@ -153,27 +238,111 @@ export function ClientsPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
-            {contracts.length === 0 ? (
-              <p className="text-[13px] text-[#64748B]">No contracts found for this client.</p>
-            ) : (
-              contracts.map((c) => (
-                <div key={c.id} className="p-4 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-[13.5px] font-semibold text-[#172B4D]">{c.title}</p>
-                      <p className="text-[12px] text-[#64748B] font-mono">{c.contract_number} (v{c.version})</p>
-                    </div>
-                    <StatusBadge status={c.status} />
-                  </div>
-                  <div className="mt-3 grid grid-cols-2 gap-2 text-[12px] text-[#64748B]">
-                    <span>Term: {c.start_date} → {c.end_date}</span>
-                    <span>Service Fee: {c.service_charge_pct}% + {c.gst_rate_pct}% GST</span>
-                  </div>
-                </div>
-              ))
-            )}
+          <div className="flex gap-2 border-b border-[#E2E8F0] pt-3 pb-2">
+            {(
+              [
+                { id: "contracts", label: `Contracts (${contracts.length})` },
+                { id: "contacts", label: `Contact Persons (${contacts.length})` },
+                { id: "communications", label: `Communication Log (${communications.length})` },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setDetailTab(tab.id)}
+                className={`px-3 py-1.5 rounded-[6px] text-[12.5px] font-medium transition-colors ${
+                  detailTab === tab.id ? "bg-[#EFF6FF] text-[#2563EB]" : "text-[#64748B] hover:text-[#172B4D]"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
+
+          {detailTab === "contracts" && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
+              {contracts.length === 0 ? (
+                <p className="text-[13px] text-[#64748B]">No contracts found for this client.</p>
+              ) : (
+                contracts.map((c) => (
+                  <div key={c.id} className="p-4 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-[13.5px] font-semibold text-[#172B4D]">{c.title}</p>
+                        <p className="text-[12px] text-[#64748B] font-mono">{c.contract_number} (v{c.version})</p>
+                      </div>
+                      <StatusBadge status={c.status} />
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-2 text-[12px] text-[#64748B]">
+                      <span>Term: {c.start_date} → {c.end_date}</span>
+                      <span>Service Fee: {c.service_charge_pct}% + {c.gst_rate_pct}% GST</span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {detailTab === "contacts" && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
+              {contacts.length === 0 ? (
+                <p className="text-[13px] text-[#64748B]">No role-based contacts recorded yet.</p>
+              ) : (
+                contacts.map((ct) => (
+                  <div key={ct.id} className="p-4 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <p className="text-[13.5px] font-semibold text-[#172B4D]">
+                          {ct.full_name} {ct.is_primary && <span className="text-[11px] text-[#2563EB]">(Primary)</span>}
+                        </p>
+                        <p className="text-[12px] text-[#64748B]">
+                          {ct.designation || ct.role_type.toUpperCase()} • {ct.role_type}
+                        </p>
+                      </div>
+                      <StatusBadge status={ct.role_type} />
+                    </div>
+                    <p className="text-[12px] text-[#475569] mt-2">
+                      {ct.phone || "-"} {ct.email ? `· ${ct.email}` : ""}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {detailTab === "communications" && (
+            <div className="space-y-3 pt-4">
+              {communications.length === 0 ? (
+                <p className="text-[13px] text-[#64748B]">No enquiry clarifications or operational follow-ups logged yet.</p>
+              ) : (
+                communications.map((cm) => (
+                  <div key={cm.id} className="p-4 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] flex items-start justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <StatusBadge status={cm.comm_type} />
+                        <p className="text-[13.5px] font-semibold text-[#172B4D]">{cm.subject}</p>
+                        <StatusBadge status={cm.status} />
+                      </div>
+                      <p className="text-[12.5px] text-[#475569] mt-1">{cm.summary}</p>
+                      {cm.follow_up_date && (
+                        <p className="text-[11.5px] text-[#64748B] mt-1">Follow-up Due: {cm.follow_up_date}</p>
+                      )}
+                    </div>
+                    {cm.status !== "resolved" && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        icon={<CheckCircle2 className="h-3.5 w-3.5" />}
+                        onClick={() => resolveCommMut.mutate(cm.id)}
+                      >
+                        Resolve
+                      </Button>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          )}
         </Card>
       )}
 
@@ -255,6 +424,67 @@ export function ClientsPage() {
           <div className="flex justify-end gap-2 pt-3">
             <Button type="button" variant="outline" onClick={() => setContractOpen(false)}>Cancel</Button>
             <Button type="submit" loading={createContractMut.isPending}>Create Contract</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={contactOpen} onOpenChange={setContactOpen} title="Add Role-Based Client Contact">
+        <form onSubmit={(e) => { e.preventDefault(); addContactMut.mutate(); }} className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <FormField label="Full Name" required>
+              <TextInput required value={contactForm.full_name} onChange={(e) => setContactForm({ ...contactForm, full_name: e.target.value })} />
+            </FormField>
+            <FormField label="Role Type" required>
+              <SelectInput value={contactForm.role_type} onChange={(e) => setContactForm({ ...contactForm, role_type: e.target.value })}>
+                <option value="hr">HR Contact</option>
+                <option value="operations">Operations Manager</option>
+                <option value="site">Site In-Charge</option>
+                <option value="billing">Billing / Finance</option>
+              </SelectInput>
+            </FormField>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <FormField label="Designation">
+              <TextInput value={contactForm.designation} onChange={(e) => setContactForm({ ...contactForm, designation: e.target.value })} />
+            </FormField>
+            <FormField label="Phone">
+              <TextInput value={contactForm.phone} onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })} />
+            </FormField>
+          </div>
+          <FormField label="Email">
+            <TextInput type="email" value={contactForm.email} onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })} />
+          </FormField>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={() => setContactOpen(false)}>Cancel</Button>
+            <Button type="submit" loading={addContactMut.isPending}>Save Contact</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={commOpen} onOpenChange={setCommOpen} title="Log Client Enquiry / Follow-up">
+        <form onSubmit={(e) => { e.preventDefault(); addCommMut.mutate(); }} className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <FormField label="Communication Type">
+              <SelectInput value={commForm.comm_type} onChange={(e) => setCommForm({ ...commForm, comm_type: e.target.value })}>
+                <option value="enquiry">Requirement Enquiry</option>
+                <option value="clarification">Scope Clarification</option>
+                <option value="follow_up">Operational Follow-up</option>
+                <option value="escalation">Escalation</option>
+              </SelectInput>
+            </FormField>
+            <FormField label="Follow-up Date">
+              <TextInput type="date" value={commForm.follow_up_date} onChange={(e) => setCommForm({ ...commForm, follow_up_date: e.target.value })} />
+            </FormField>
+          </div>
+          <FormField label="Subject" required>
+            <TextInput required value={commForm.subject} onChange={(e) => setCommForm({ ...commForm, subject: e.target.value })} />
+          </FormField>
+          <FormField label="Summary & Next Action" required>
+            <TextInput required value={commForm.summary} onChange={(e) => setCommForm({ ...commForm, summary: e.target.value })} />
+          </FormField>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={() => setCommOpen(false)}>Cancel</Button>
+            <Button type="submit" loading={addCommMut.isPending}>Save Entry</Button>
           </div>
         </form>
       </Modal>

@@ -58,6 +58,10 @@ export function SuggestionsPage() {
 
 export function ReportsPage() {
   const reports = [
+    { key: "projects", title: "Project Manpower & Shortage Report", desc: "Project-wise required vs deployed headcount, open vacancies, dates & site contacts" },
+    { key: "allocations", title: "Allocation, Transfer & Release History", desc: "Full deployment audit trail across projects, worksites, release dates & reasons" },
+    { key: "requirements", title: "Client Manpower Requirements", desc: "Client demand requests, skills, urgency, experience, and fulfilment status" },
+    { key: "leave", title: "Leave & Permission Register", desc: "Full-day leave & short-hour permission requests, approval status & remarks" },
     { key: "employees", title: "Employee Master Register", desc: "Complete roster with designation, skills, mobile, status & joining date" },
     { key: "attendance", title: "Attendance & Overtime Report", desc: "Daily check-in/out logs, working minutes, overtime & geofence verification" },
     { key: "payroll", title: "Monthly Payroll & Statutory Register", desc: "Payable days, gross earnings, PF, ESI, deductions & net salary" },
