@@ -102,7 +102,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           />
           {(!sidebarCollapsed || isMobile) && (
             <div className="truncate">
-              <p className="text-[14.5px] font-semibold leading-tight text-white truncate">TamilNex</p>
+              <p className="text-[14.5px] font-semibold leading-tight text-white truncate">TamizhNex</p>
               <p className="text-[10.5px] text-[#38BDF8] truncate">
                 {isClientPortal ? "Client Portal" : "HRMS Suite"}
               </p>
